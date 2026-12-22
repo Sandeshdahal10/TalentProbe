@@ -1,6 +1,7 @@
+"use client";
 import React from "react";
 import { FaArrowLeft } from "react-icons/fa";
-import { useNavigate } from "react-router-dom";
+import { useRouter } from "next/navigation";
 import { motion } from "motion/react";
 import { buildStyles, CircularProgressbar } from "react-circular-progressbar";
 import "react-circular-progressbar/dist/styles.css";
@@ -17,6 +18,7 @@ import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
 
 function Step3Report({ report }) {
+  const router = useRouter();
   if (!report) {
     return (
       <div className="min-h-screen flex items-center justify-center">
@@ -24,7 +26,6 @@ function Step3Report({ report }) {
       </div>
     );
   }
-  const navigate = useNavigate();
 
   const {
     finalScore = 0,
@@ -178,7 +179,7 @@ function Step3Report({ report }) {
       <div className="mb-8 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div className="md:mb-10 w-full flex items-start flex-wrap gap-4">
           <button
-            onClick={() => navigate("/history")}
+            onClick={() => router.push("/history")}
             className="mt-1 p-3 rounded-full bg-white shadow hover:shadow-md transition"
           >
             <FaArrowLeft className="text-gray-600" />

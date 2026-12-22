@@ -3,7 +3,6 @@
  * Contains handlers for resume analysis, question generation, answer submission,
  * interview lifecycle management, and report retrieval.
  */
-import fs from "fs";
 import * as pdfjsLib from "pdfjs-dist/legacy/build/pdf.mjs";
 import { askAi } from "../services/openRouter.service.js";
 import User from "../model/user.model.js";
@@ -14,9 +13,7 @@ export const analyseResume = async (req, res) => {
     if (!req.file) {
       return res.status(400).json({ message: "Resume file is required." });
     }
-    const filepath = req.file.path;
-    const filebuffer = await fs.promises.readFile(filepath);
-    const uint8Array = new Uint8Array(filebuffer);
+    const uint8Array = new Uint8Array(req.file.buffer);
     const pdf = await pdfjsLib.getDocument({ data: uint8Array }).promise;
     let resumeText = "";
 
@@ -58,7 +55,6 @@ export const analyseResume = async (req, res) => {
 
     const parsed = JSON.parse(cleanResponse);
 
-    await fs.promises.unlink(filepath);
     res.json({
       role: parsed.role,
       experience: parsed.experience,
@@ -68,9 +64,6 @@ export const analyseResume = async (req, res) => {
     });
   } catch (error) {
     console.error(error);
-    if (req.file && fs.existsSync(req.file.path)) {
-      fs.unlinkSync(req.file.path);
-    }
     res.status(500).json({ message: error.message });
   }
 };
@@ -202,8 +195,14 @@ Make questions based on the candidate’s role, experience,interviewMode, projec
 export const submitAnswer = async (req, res) => {
   try {
     const { interviewId, questionIndex, answer, timeTaken } = req.body;
-    const interview = await Interview.findById(interviewId);
-    const question = interview.questions[questionIndex];
+    const interview = await Interview.findOne({
+      _id: interviewId,
+      userId: req.userId,
+    });
+    const question = interview?.questions[questionIndex];
+    if (!question) {
+      return res.status(404).json({ message: "Interview question not found" });
+    }
 
     if (!answer) {
       question.score = 0;
@@ -297,7 +296,10 @@ Answer: ${answer}
 export const finishInterview = async (req, res) => {
   try {
     const { interviewId } = req.body;
-    const interview = await Interview.findById(interviewId);
+    const interview = await Interview.findOne({
+      _id: interviewId,
+      userId: req.userId,
+    });
     if (!interview) {
       return res.status(400).json({ message: "Failed to find interview." });
     }
@@ -364,7 +366,10 @@ export const getMyInterviews = async (req, res) => {
 
 export const getInterviewReport = async (req, res) => {
   try {
-    const interview = await Interview.findById(req.params.id);
+    const interview = await Interview.findOne({
+      _id: req.params.id,
+      userId: req.userId,
+    });
     if (!interview) {
       return res.status(404).json({ message: "Interview not found" });
     }

@@ -1,31 +1,31 @@
+"use client";
 import React, { useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { motion } from "motion/react";
 import { BsRobot, BsCoin } from "react-icons/bs";
 import { HiOutlineLogout } from "react-icons/hi";
 import { FaUserAstronaut } from "react-icons/fa";
-import { useNavigate } from "react-router-dom";
+import { useRouter } from "next/navigation";
 import { setUserData } from "../redux/userSlice";
 import axios from "axios";
-import { ServerUrl } from "../App";
 import AuthModel from "./AuthModel";
 
 function Navbar() {
   const { userData } = useSelector((state) => state.user);
   const [showCreditPopup, setShowCreditPopup] = useState(false);
   const [showUserPopup, setShowUserPopup] = useState(false);
-  const navigate = useNavigate();
+  const router = useRouter();
   const dispatch = useDispatch();
   const [showAuth,setShowAuth] = useState(false);
   const handleLogout = async () => {
     try {
-      await axios.get(ServerUrl + "/api/auth/logout", {
+      await axios.get("/api/auth/logout", {
         withCredentials: true,
       });
       dispatch(setUserData(null));
       setShowCreditPopup(false);
       setShowUserPopup(false);
-      navigate("/");
+      router.push("/");
     } catch (error) {
       console.log(error);
     }
@@ -68,7 +68,7 @@ function Navbar() {
                   You need more Credits to continue interviews?
                 </p>
                 <button
-                  onClick={() => navigate("/pricing")}
+                  onClick={() => router.push("/pricing")}
                   className="w-full bg-black text-white py-2 rounded-lg text-sm"
                 >
                   Buy More Credits
@@ -100,7 +100,7 @@ function Navbar() {
                   {userData?.name}
                 </p>
                 <button
-                  onClick={() => navigate("/history")}
+                  onClick={() => router.push("/history")}
                   className="w-full text-left text-sm py-2 hover:text-black text-gray-600"
                 >
                   Interview History

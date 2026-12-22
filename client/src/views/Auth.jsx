@@ -1,34 +1,59 @@
-import React from "react";
+"use client";
+import React, { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { FaRobot } from "react-icons/fa";
 import { IoSparklesSharp } from "react-icons/io5";
-import { animate, axisEqualsRounded, motion } from "motion/react";
+import { motion } from "motion/react";
 import { FcGoogle } from "react-icons/fc";
 import { signInWithPopup } from "firebase/auth";
 import { auth, provider } from "../utils/firebase";
 import axios from "axios";
-import { ServerUrl } from "../App";
-import { useDispatch } from "react-redux";
+import { useDispatch, useSelector } from "react-redux";
 import { setUserData } from "../redux/userSlice";
+// Turns a Firebase or backend login failure into something the user can act on.
+const getLoginErrorMessage = (error) => {
+  switch (error.code) {
+    case "auth/popup-closed-by-user":
+    case "auth/cancelled-popup-request":
+      return "";
+    case "auth/popup-blocked":
+      return "Your browser blocked the Google popup. Allow popups and try again.";
+    case "auth/unauthorized-domain":
+      return "Google login is not enabled for this website address.";
+    case "ERR_NETWORK":
+      return "Cannot reach the server. Please try again in a minute.";
+    default:
+      return error.response
+        ? "Google sign-in worked, but the server could not log you in. Please try again later."
+        : "Google login failed. Please try again.";
+  }
+};
+
 function Auth({ isModel = false }) {
   const dispatch = useDispatch();
+  const router = useRouter();
+  const { userData } = useSelector((state) => state.user);
+  const [errorMessage, setErrorMessage] = useState("");
+  // On the /auth page, leave once logged in. The popup version closes itself.
+  useEffect(() => {
+    if (userData && !isModel) router.replace("/");
+  }, [userData, isModel, router]);
+
   const handleGoogleAuth = async () => {
+    setErrorMessage("");
     try {
       const response = await signInWithPopup(auth, provider);
-      let User = response.user;
-      let name = User.displayName;
-      let email = User.email;
+      const idToken = await response.user.getIdToken();
       const result = await axios.post(
-        ServerUrl + "/api/auth/google",
-        {
-          name,
-          email,
-        },
+        "/api/auth/google",
+        { idToken },
         { withCredentials: true },
       );
       dispatch(setUserData(result.data));
     } catch (error) {
       console.error("Error signing in with Google:", error);
       dispatch(setUserData(null));
+      setErrorMessage(getLoginErrorMessage(error));
     }
   };
   return (
@@ -68,6 +93,11 @@ function Auth({ isModel = false }) {
           <FcGoogle size={20} />
           Continue with Google
         </motion.button>
+        {errorMessage && (
+          <p role="alert" className="text-red-500 text-center text-sm mt-4">
+            {errorMessage}
+          </p>
+        )}
       </motion.div>
     </div>
   );
