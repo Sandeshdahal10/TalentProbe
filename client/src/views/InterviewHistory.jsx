@@ -1,20 +1,20 @@
+"use client";
 import React from "react";
 import { useEffect } from "react";
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useRouter } from "next/navigation";
 import axios from "axios";
-import { ServerUrl } from "../App";
 import { FaArrowLeft } from "react-icons/fa";
 
 function InterviewHistory() {
   const [interviews, setInterviews] = useState([]);
-  const navigate = useNavigate();
+  const router = useRouter();
 
   useEffect(() => {
     const getMyInterviews = async () => {
       try {
         const result = await axios.get(
-          ServerUrl + "/api/interview/get-interview",
+          "/api/interview/get-interview",
           { withCredentials: true },
         );
         setInterviews(result.data);
@@ -29,7 +29,7 @@ function InterviewHistory() {
       <div className="w-[90vw] lg:w-[70vw] max-w-[90%] mx-auto">
         <div className="mb-10 w-full flex items-start flex-wrap gap-4">
           <button
-            onClick={() => navigate("/")}
+            onClick={() => router.push("/")}
             className="mt-1 p-3 rounded-full bg-white shadow hover:shadow-md transition"
           >
             <FaArrowLeft className="text-gray-600" />
@@ -56,7 +56,7 @@ function InterviewHistory() {
             {interviews.map((item, index) => (
               <div
                 key={index}
-                onClick={()=>navigate(`/report/${item._id}`)}
+                onClick={()=>router.push(`/report/${item._id}`)}
                 className="bg-white p-6 rounded-2xl shadow-md hover:shadow-xl transition-all duration-300 cursor-pointer border border-gray-100"
               >
                 <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">

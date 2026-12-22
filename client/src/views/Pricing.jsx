@@ -1,13 +1,13 @@
+"use client";
 import React from "react";
 import { FaArrowLeft, FaCheckCircle } from "react-icons/fa";
-import { useNavigate } from "react-router-dom";
+import { useRouter } from "next/navigation";
 import { motion } from "motion/react";
 import {loadStripe} from "@stripe/stripe-js";
 import axios from "axios";
-import { ServerUrl } from "../App";
 
 function Pricing() {
-  const navigate = useNavigate();
+  const router = useRouter();
   const [selectedPlan, setSelectedPlan] = React.useState("free");
 
   const plans = [
@@ -57,11 +57,11 @@ function Pricing() {
   ];
 
  const makePayment = async () => {
-  const stripe = await loadStripe(process.env.REACT_APP_STRIPE_PUBLIC_KEY);
+  const stripe = await loadStripe(process.env.NEXT_PUBLIC_STRIPE_PUBLIC_KEY);
 
   try {
     const response = await axios.post(
-      ServerUrl + "/create-checkout-session",
+      "/create-checkout-session",
       { planId: selectedPlan },           // body goes here directly
       {
         headers: { "Content-Type": "application/json" },
@@ -87,7 +87,7 @@ function Pricing() {
     <div className="min-h-screen bg-gradient-to-br from-gray-50 to-emerald-5 py-16 px-6">
       <div className="max-w-6xl mx-auto mb-14 flex items-start gap-4">
         <button
-          onClick={() => navigate("/")}
+          onClick={() => router.push("/")}
           className="mt-2 p-3 rounded-full bg-white shadow hover:shadow-md transition"
         >
           <FaArrowLeft className="text-gray-600" />

@@ -1,8 +1,9 @@
+"use client";
 import React from "react";
 import { useSelector } from "react-redux";
 import { FaTimes } from "react-icons/fa";
 import { useEffect } from "react";
-import Auth from "../pages/Auth";
+import Auth from "../views/Auth";
 
 function AuthModel({ onClose }) {
   const { userData } = useSelector((state) => state.user);

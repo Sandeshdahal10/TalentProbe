@@ -1,3 +1,4 @@
+"use client";
 // work flow
 // Mount
 // Load Voice
@@ -11,15 +12,14 @@
 // Repeat
 // Finish
 import React, { useEffect, useRef, useState } from "react";
-import maleVideo from "../assets/Videos/male-ai.mp4";
-import femaleVideo from "../assets/Videos/female-ai.mp4";
 import Timer from "./Timer.jsx";
 import { motion } from "motion/react";
 import { FaMicrophone, FaMicrophoneSlash } from "react-icons/fa";
 import axios from "axios";
-import { ServerUrl } from "../App";
 import { BsArrowRight } from "react-icons/bs";
 
+const maleVideo = "/videos/male-ai.mp4";
+const femaleVideo = "/videos/female-ai.mp4";
 
 function Step2Interview({ interviewData, onFinish }) {
   const { interviewId, questions, userName } = interviewData;
@@ -27,11 +27,16 @@ function Step2Interview({ interviewData, onFinish }) {
   const [isIntroPhase, setIsIntroPhase] = useState(true);
   const [isMicOn, setIsMicOn] = useState(true);
   const recognitionRef = useRef(null);
+  // Refs, not state: speech callbacks outlive the render that created them.
+  const isMicOnRef = useRef(true);
+  const questionReadRef = useRef(false); // AI finished reading the question
+  const submittedRef = useRef(false); // answer to this question was sent
+  const shouldListenRef = useRef(false);
   const [isAiPlaying, setIsAiPlaying] = useState(false);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [answer, setAnswer] = useState("");
   const [feedback, setFeedback] = useState("");
-  const [timeLeft, setTimeLeft] = useState(questions[0]?.timelimit || 60);
+  const [timeLeft, setTimeLeft] = useState(questions[0]?.timeLimit || 60);
   const [selectedVoice, setSelectedVoice] = useState(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [voiceGender, setVoiceGender] = useState("female");
@@ -102,17 +107,13 @@ function Step2Interview({ interviewData, onFinish }) {
       utterance.onstart = () => {
         setIsAiPlaying(true);
         stopMic();
-        videoRef.current?.play();
+        videoRef.current?.play()?.catch(() => {}); // rejects if paused early
       };
 
       utterance.onend = () => {
         videoRef.current?.pause();
-        videoRef.current.currentTime = 0;
+        if (videoRef.current) videoRef.current.currentTime = 0;
         setIsAiPlaying(false);
-
-        if (isMicOn) {
-          startMic();
-        }
         setTimeout(() => {
           setSubtitle("");
           resolve();
@@ -136,6 +137,8 @@ function Step2Interview({ interviewData, onFinish }) {
         );
         setIsIntroPhase(false);
       } else if (currentQuestion) {
+        questionReadRef.current = false;
+        submittedRef.current = false;
         await new Promise((r) => setTimeout(r, 800));
 
         //If last question (hard level)
@@ -145,9 +148,8 @@ function Step2Interview({ interviewData, onFinish }) {
           );
         }
         await speakText(currentQuestion.question);
-        if (isMicOn) {
-          startMic();
-        }
+        questionReadRef.current = true;
+        syncMic();
       }
     };
     runIntro();
@@ -190,49 +192,69 @@ function Step2Interview({ interviewData, onFinish }) {
       const transcript = event.results[event.results.length - 1][0].transcript;
       setAnswer((prev) => prev + " " + transcript);
     };
+    recognition.onerror = (event) => {
+      // Silence and our own stops are normal; anything else would fail again on restart.
+      if (event.error === "no-speech" || event.error === "aborted") return;
+      console.error("Speech recognition error:", event.error);
+      shouldListenRef.current = false;
+      isMicOnRef.current = false;
+      setIsMicOn(false);
+    };
+    // The browser ends recognition after a pause, so resume while still answering.
+    recognition.onend = () => {
+      if (shouldListenRef.current) recognition.start();
+    };
     recognitionRef.current = recognition;
   }, []);
 
- const startMic = () => {
-  if (recognitionRef.current && !isAiPlaying && !recognitionRef.current) {
+  const startMic = () => {
+    if (!recognitionRef.current || shouldListenRef.current) return;
+    shouldListenRef.current = true;
     try {
       recognitionRef.current.start();
-      recognitionRef.current = true;
     } catch (error) {
-      console.error("Error starting speech recognition:", error);
+      // Still stopping from last time: onend will start it again.
+      if (error.name !== "InvalidStateError") {
+        shouldListenRef.current = false;
+        console.error("Error starting speech recognition:", error);
+      }
     }
-  }
-};
+  };
 
- const stopMic = () => {
-  if (recognitionRef.current) {
-    recognitionRef.current.stop();
-    
-  }
-};
+  const stopMic = () => {
+    shouldListenRef.current = false;
+    recognitionRef.current?.stop();
+  };
+
+  // Listen only while the user is expected to answer and has the mic on.
+  const syncMic = () => {
+    if (isMicOnRef.current && questionReadRef.current && !submittedRef.current) {
+      startMic();
+    } else {
+      stopMic();
+    }
+  };
 
   const toggleMic = () => {
-    if (isMicOn) {
-      stopMic();
-    } else {
-      startMic();
-    }
-    setIsMicOn(!isMicOn);
+    isMicOnRef.current = !isMicOnRef.current;
+    setIsMicOn(isMicOnRef.current);
+    syncMic();
   };
 
   const submitAnswer = async () => {
     if (isSubmitting) return;
-    stopMic();
+    submittedRef.current = true;
+    syncMic();
     setIsSubmitting(true);
 
     try {
       const result = await axios.post(
-        ServerUrl + "/api/interview/submit-answer",
+        "/api/interview/submit-answer",
         {
           interviewId,
           questionIndex: currentIndex,
           answer,
-          timeTaken: currentQuestion.timelimit - timeLeft,
+          timeTaken: currentQuestion.timeLimit - timeLeft,
         },
         { withCredentials: true },
       );
@@ -242,6 +264,8 @@ function Step2Interview({ interviewData, onFinish }) {
     } catch (error) {
       console.log(error);
       setIsSubmitting(false);
+      submittedRef.current = false;
+      syncMic();
     }
   };
 
@@ -257,9 +281,6 @@ function Step2Interview({ interviewData, onFinish }) {
     await speakText("Alright, let's move to the next question.");
 
     setCurrentIndex(currentIndex + 1);
-    setTimeout(() => {
-      if (isMicOn) startMic();
-    }, 500);
   };
 
   const finishInterview = async () => {
@@ -267,7 +288,7 @@ function Step2Interview({ interviewData, onFinish }) {
     setIsMicOn(false);
     try {
       const result = await axios.post(
-        ServerUrl + "/api/interview/finish",
+        "/api/interview/finish",
         {
           interviewId,
         },
@@ -291,6 +312,7 @@ function Step2Interview({ interviewData, onFinish }) {
 
   useEffect(() => {
     return () => {
+      shouldListenRef.current = false;
       if (recognitionRef.current) {
         recognitionRef.current.stop();
         recognitionRef.current.abort();
@@ -338,7 +360,7 @@ function Step2Interview({ interviewData, onFinish }) {
             <div className="flex justify-center">
               <Timer
                 timeLeft={timeLeft}
-                totalTime={currentQuestion?.timelimit || 60}
+                totalTime={currentQuestion?.timeLimit || 60}
               />
             </div>
             <div className="h-px bg-gray-200"></div>

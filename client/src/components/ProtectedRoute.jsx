@@ -1,18 +1,20 @@
-import React from 'react'
-import { useSelector } from 'react-redux'
-import { Navigate } from 'react-router-dom'
+"use client";
+import { useEffect } from "react";
+import { useRouter } from "next/navigation";
+import { useSelector } from "react-redux";
 
 const ProtectedRoute = ({ children }) => {
-  const { userData, checked } = useSelector((state) => state.user)
+  const { userData, checked } = useSelector((state) => state.user);
+  const router = useRouter();
 
-  // Auth check not finished yet — render nothing (or a loader)
-  if (!checked) return <div style={{padding:20}}>Loading...</div>
+  // Login check finished and nobody is logged in: go to the login page
+  useEffect(() => {
+    if (checked && !userData) router.replace("/auth");
+  }, [checked, userData, router]);
 
-  // If not authenticated, redirect to auth page
-  if (!userData) return <Navigate to="/auth" replace />
+  if (!checked || !userData) return <div style={{ padding: 20 }}>Loading...</div>;
 
-  // Authenticated — render children
-  return children
-}
+  return children;
+};
 
-export default ProtectedRoute
+export default ProtectedRoute;

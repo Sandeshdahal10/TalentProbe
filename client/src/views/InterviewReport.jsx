@@ -1,7 +1,7 @@
+"use client";
 import axios from 'axios';
 import React, { useEffect, useState } from 'react'
-import { useParams } from 'react-router-dom'
-import { ServerUrl } from '../App';
+import { useParams } from "next/navigation"
 import Step3Report from '../components/Step3Report';
 
 function InterviewReport() {
@@ -11,7 +11,7 @@ function InterviewReport() {
   useEffect(()=> {
     const fetchReport = async () => {
       try {
-        const result = await axios.get(`${ServerUrl}/api/interview/report/${id}`,{
+        const result = await axios.get(`/api/interview/report/${id}`,{
           withCredentials: true
         });
         console.log(result.data);

@@ -1,3 +1,4 @@
+"use client";
 import React, { useState } from "react";
 import { motion } from "motion/react";
 import {
@@ -8,7 +9,6 @@ import {
   FaChartLine,
 } from "react-icons/fa";
 import axios from "axios";
-import { ServerUrl } from "../App";
 
 import { useDispatch, useSelector } from "react-redux";
 import { setUserData } from "../redux/userSlice";
@@ -26,15 +26,17 @@ function Step1SetUp({ onStart }) {
   const [resumeText, setResumeText] = useState("");
   const [analysisDone, setAnalysisDone] = useState(false);
   const [analyzing, setAnalyzing] = useState(false);
+  const [uploadError, setUploadError] = useState("");
 
   const handleUploadResume = async () => {
     if (!resumeFile || analyzing) return;
     setAnalyzing(true);
+    setUploadError("");
     const formdata = new FormData();
     formdata.append("resume", resumeFile);
     try {
       const result = await axios.post(
-        ServerUrl + "/api/interview/resume",
+        "/api/interview/resume",
         formdata,
         { withCredentials: true },
       );
@@ -45,9 +47,13 @@ function Step1SetUp({ onStart }) {
       setSkills(result.data.skills || []);
       setResumeText(result.data.resumeText || "");
       setAnalysisDone(true);
-      setAnalyzing(false);
     } catch (error) {
       console.log(error);
+      setUploadError(
+        "Could not analyze this resume. Use a PDF under 4 MB and try again, or fill in the details yourself.",
+      );
+    } finally {
+      setAnalyzing(false);
     }
   };
 
@@ -55,7 +61,7 @@ function Step1SetUp({ onStart }) {
     setLoading(true);
     try {
       const result = await axios.post(
-        ServerUrl + "/api/interview/generate-questions",
+        "/api/interview/generate-questions",
         {
           role,
           experience,
@@ -199,6 +205,11 @@ function Step1SetUp({ onStart }) {
                   >
                     {analyzing ? "Analyzing..." : "Analyze Resume"}
                   </motion.button>
+                )}
+                {uploadError && (
+                  <p role="alert" className="text-red-500 text-sm mt-3">
+                    {uploadError}
+                  </p>
                 )}
               </motion.div>
             )}

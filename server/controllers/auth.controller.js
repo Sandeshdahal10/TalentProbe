@@ -6,13 +6,21 @@
  */
 import generateToken from "../config/token.js";
 import User from "../model/user.model.js";
+import { isInvalidTokenError, verifyFirebaseToken } from "../config/firebase.js";
 export const googleAuth = async (req, res) => {
   try {
-    const { name, email } = req.body;
+    const { idToken } = req.body || {};
+    if (!idToken) {
+      return res.status(400).json({ message: "Google ID token is required" });
+    }
+    const { name, email, email_verified } = await verifyFirebaseToken(idToken);
+    if (!email || !email_verified) {
+      return res.status(401).json({ message: "Google email is not verified" });
+    }
     let user = await User.findOne({ email });
     if (!user) {
       user = await User.create({
-        name,
+        name: name || email.split("@")[0],
         email,
       });
     }
@@ -25,6 +33,9 @@ export const googleAuth = async (req, res) => {
     });
     return res.status(200).json(user);
   } catch (error) {
+    if (isInvalidTokenError(error)) {
+      return res.status(401).json({ message: "Invalid Google ID token" });
+    }
     return res
       .status(500)
       .json({ message: `Error in google auth: ${error.message}` });

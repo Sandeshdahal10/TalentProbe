@@ -1,7 +1,8 @@
+"use client";
 import React, { useState } from "react";
 import Navbar from "../components/Navbar";
 import { useSelector } from "react-redux";
-import { motion } from "framer-motion";
+import { motion } from "motion/react";
 import {
   BsRobot,
   BsMic,
@@ -11,7 +12,8 @@ import {
 } from "react-icons/bs";
 import { HiSparkles } from "react-icons/hi";
 import AuthModel from "../components/AuthModel";
-import { useNavigate } from "react-router-dom";
+import Image from "next/image";
+import { useRouter } from "next/navigation";
 import evalImg from "../assets/ai-ans.png";
 import techImg from "../assets/tech.png";
 import confidenceImg from "../assets/confi.png";
@@ -27,7 +29,7 @@ import Footer from "../components/Footer";
 export default function Home() {
   const { userData } = useSelector((state) => state.user);
   const [showAuth, setShowAuth] = useState(false);
-  const navigate = useNavigate();
+  const router = useRouter();
   return (
     <div className="min-h-screen bg-[#f3f3f3] flex flex-col">
       <Navbar />
@@ -70,7 +72,7 @@ export default function Home() {
                     setShowAuth(true);
                     return;
                   }
-                  navigate("/interview");
+                  router.push("/interview");
                 }}
                 whileHover={{ opacity: 0.9, scale: 1.03 }}
                 whileTap={{ opacity: 1, scale: 0.98 }}
@@ -87,7 +89,7 @@ export default function Home() {
                     setShowAuth(true);
                     return;
                   }
-                  navigate("/history");
+                  router.push("/history");
                 }}
                 whileHover={{ opacity: 0.9, scale: 1.03 }}
                 whileTap={{ opacity: 1, scale: 0.98 }}
@@ -191,8 +193,9 @@ export default function Home() {
                 >
                   <div className="flex flex-col md:flex-row items-center gap-8">
                     <div className="w-full md:w-1/2 flex justify-center">
-                      <img
+                      <Image
                         src={item.image}
+                        sizes="(min-width: 768px) 25vw, 80vw"
                         alt={item.title}
                         className="w-full h-auto object-contain max-h-64"
                       />
@@ -259,8 +262,9 @@ export default function Home() {
                 >
                   <div className="flex items-center justify-between gap-6">
                     <div className="w-full md:w-1/2 flex justify-center">
-                      <img
+                      <Image
                         src={item.img}
+                        sizes="(min-width: 768px) 25vw, 80vw"
                         alt={item.title}
                         className="w-full h-auto object-contain max-h-64"
                       />
